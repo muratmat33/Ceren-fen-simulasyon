@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7. Sınıf Fen Bilimleri: Sindirim ve Dolaşım Sistemi Simülasyonu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        @keyframes pulseHeart {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.13); }
+            30% { transform: scale(1.02); }
+            45% { transform: scale(1.1); }
+        }
+        .heart-beat {
+            animation: pulseHeart var(--beat-duration, 0.85s) infinite ease-in-out;
+            transform-origin: center;
+        }
+        @keyframes flowDash {
+            to { stroke-dashoffset: -36; }
+        }
+        .blood-flow {
+            stroke-dasharray: 10 8;
+            animation: flowDash var(--flow-duration, 1.2s) linear infinite;
+        }
+        .organ-node {
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .organ-node:hover {
+            filter: brightness(1.08);
+        }
+        .organ-active {
+            stroke: #f59e0b !important;
+            stroke-width: 4px !important;
+            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.7));
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- QR Kod ve Paylaşım Modalı -->
+    <div id="qr-modal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-qrcode text-emerald-600"></i>
+                    <span>QR Kod ile Aç / Paylaş</span>
+                </h3>
+                <button onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                GitHub Pages bağlantısını okutarak telefon veya tabletten doğrudan 7. Sınıf Fen Simülasyonu'nu açabilirsin:
+            </p>
+
+            <!-- QR Görsel Kutusu -->
+            <div class="bg-slate-50 border-2 border-dashed border-emerald-400 rounded-2xl p-5 flex flex-col items-center mb-4">
+                <div id="qr-code-box" class="bg-white p-3 rounded-xl shadow-sm flex items-center justify-center min-w-[180px] min-h-[180px]"></div>
+                <span class="mt-3 text-xs font-bold text-slate-700 uppercase tracking-wider">Kamerayı QR Koda Tut</span>
+            </div>
+
+            <!-- Canlı URL Düzenleme Alanı -->
+            <div class="mb-4">
+                <label for="qr-link-input" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Simülasyon Bağlantısı (URL)</label>
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="qr-link-input" placeholder="https://kullaniciadi.github.io/fen-simulasyon/" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button onclick="copyQrLink()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1" title="Kopyala">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Yerel Dosya Uyarısı -->
+            <div id="local-info-box" class="hidden mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 leading-relaxed">
+                <strong>GitHub Pages İpucu:</strong> Dosyayı GitHub deponuza <code class="bg-amber-100 px-1 rounded">index.html</code> olarak yükleyip Pages'i açtığınızda oluşan <code class="bg-amber-100 px-1 rounded">https://...github.io/...</code> adresini yukarıdaki kutuya yapıştırarak QR kodu güncelleyebilirsiniz.
+            </div>
+
+            <!-- İndirme ve Kopyalama Butonları -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="downloadQrCardPNG()" class="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 px-3 rounded-xl shadow-sm transition active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span>QR Kodu İndir (PNG Kart)</span>
+                </button>
+                <button onclick="copyQrLink()" class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-3 px-3 rounded-xl shadow-sm transition active:scale-95">
+                    <i class="fa-solid fa-link"></i>
+                    <span>Bağlantıyı Kopyala</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Üst Başlık ve Sekmeler -->
+    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-emerald-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 text-xl">
+                        <i class="fa-solid fa-microscope"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-200 px-2.5 py-0.5 rounded-full">7. Sınıf Fen Bilimleri</span>
+                            <span class="text-[11px] font-semibold text-blue-200">İnteraktif Laboratuvar</span>
+                        </div>
+                        <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight mt-0.5">Sindirim ve Dolaşım Sistemi Simülasyonu</h1>
+                    </div>
+                </div>
+
+                <!-- Navigasyon Sekmeleri + QR Butonu -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="switchTab('digestive')" id="tab-digestive" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 text-white shadow transition">
+                        <i class="fa-solid fa-apple-whole mr-1.5"></i>1. Sindirim Sistemi
+                    </button>
+                    <button onclick="switchTab('circulatory')" id="tab-circulatory" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white transition">
+                        <i class="fa-solid fa-heart-pulse mr-1.5"></i>2. Dolaşım Sistemi
+                    </button>
+                    <button onclick="switchTab('connection')" id="tab-connection" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white transition">
+                        <i class="fa-solid fa-diagram-project mr-1.5"></i>3. İş Birliği &amp; Quiz
+                    </button>
+                    <button onclick="openQrModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>QR Kod ile Aç / Paylaş</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ========================================================= -->
+        <!-- BÖLÜM 1: SİNDİRİM SİSTEMİ LABORATUVARI                    -->
+        <!-- ========================================================= -->
+        <section id="section-digestive" class="space-y-6">
+            <!-- Besin Seçici ve Simülasyon Kontrol Paneli -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-utensils text-emerald-600"></i>
+                        <span>Adım 1: Bir Besin Seç ve Sindirim Yolculuğunu Başlat</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Seçtiğin besinin hangi organlarda fiziksel ve kimyasal sindirime uğradığını canlı takip et.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="selectFood('carb')" id="food-carb" class="food-btn px-3.5 py-2 rounded-xl text-xs font-bold border-2 border-amber-500 bg-amber-50 text-amber-900 transition">
+                        🥖 Ekmek (Karbonhidrat)
+                    </button>
+                    <button onclick="selectFood('protein')" id="food-protein" class="food-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                        🍗 Tavuk Eti (Protein)
+                    </button>
+                    <button onclick="selectFood('fat')" id="food-fat" class="food-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                        🫒 Zeytinyağı (Yağ)
+                    </button>
+                    <button onclick="selectFood('mixed')" id="food-mixed" class="food-btn px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                        🍔 Karışık Öğün
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: İnteraktif Sindirim Sistemi Anatomi SVG (6 Kolon) -->
+                <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">İnteraktif Sindirim Haritası</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="prevDigestiveStep()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                                <i class="fa-solid fa-backward-step"></i> Geri
+                            </button>
+                            <button onclick="toggleDigestiveAutoPlay()" id="btn-digestive-play" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm">
+                                <i class="fa-solid fa-play mr-1"></i> Otomatik Oynat
+                            </button>
+                            <button onclick="nextDigestiveStep()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+                                İleri <i class="fa-solid fa-forward-step"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Anatomi Çizimi -->
+                    <div class="relative bg-gradient-to-b from-sky-50/70 to-emerald-50/40 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-center">
+                        <svg viewBox="0 0 360 470" class="w-full max-w-[340px] h-auto select-none">
+                            <!-- İnsan Silüeti -->
+                            <path d="M180,18 C145,18 125,45 128,78 C130,98 142,112 145,125 C115,135 80,155 75,205 L68,310 L92,312 L102,215 L108,445 L252,445 L258,215 L268,312 L292,310 L285,205 C280,155 245,135 215,125 C218,112 230,98 232,78 C235,45 215,18 180,18 Z" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
+
+                            <!-- 1. Ağız -->
+                            <g onclick="setDigestiveStep(0)" class="organ-node">
+                                <ellipse id="org-mouth" cx="176" cy="82" rx="18" ry="10" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+                                <text x="62" y="85" font-size="11" font-weight="700" fill="#334155">1. Ağız</text>
+                                <line x1="102" y1="82" x2="156" y2="82" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- 2. Yutak ve Yemek Borusu -->
+                            <g onclick="setDigestiveStep(1)" class="organ-node">
+                                <rect id="org-esophagus" x="172" y="94" width="12" height="92" rx="6" fill="#fda4af" stroke="#e11d48" stroke-width="2"/>
+                                <text x="42" y="138" font-size="11" font-weight="700" fill="#334155">2. Yutak &amp;</text>
+                                <text x="42" y="151" font-size="11" font-weight="700" fill="#334155">Yemek Borusu</text>
+                                <line x1="120" y1="142" x2="170" y2="142" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- Yardımcı Organ: Karaciğer (Safra) -->
+                            <g onclick="selectHelperOrgan('liver')" class="organ-node">
+                                <path id="org-liver" d="M132,195 C132,178 168,176 184,188 C176,208 152,218 134,212 Z" fill="#991b1b" stroke="#7f1d1d" stroke-width="2"/>
+                                <text x="32" y="198" font-size="10" font-weight="800" fill="#991b1b">Karaciğer (Safra)</text>
+                                <line x1="115" y1="195" x2="132" y2="195" stroke="#991b1b" stroke-dasharray="2 2"/>
+                            </g>
+
+                            <!-- 3. Mide -->
+                            <g onclick="setDigestiveStep(2)" class="organ-node">
+                                <path id="org-stomach" d="M178,184 C205,180 226,198 220,225 C215,246 188,248 176,236 C168,228 172,202 178,184 Z" fill="#fb923c" stroke="#c2410c" stroke-width="2"/>
+                                <text x="245" y="208" font-size="11" font-weight="700" fill="#334155">3. Mide</text>
+                                <line x1="222" y1="205" x2="242" y2="205" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- Yardımcı Organ: Pankreas -->
+                            <g onclick="selectHelperOrgan('pancreas')" class="organ-node">
+                                <rect id="org-pancreas" x="166" y="242" width="44" height="11" rx="5" fill="#facc15" stroke="#a16207" stroke-width="1.8"/>
+                                <text x="242" y="250" font-size="10" font-weight="800" fill="#a16207">Pankreas (Özsu)</text>
+                                <line x1="212" y1="247" x2="240" y2="247" stroke="#a16207" stroke-dasharray="2 2"/>
+                            </g>
+
+                            <!-- 5. Kalın Bağırsak (Çerçeve) -->
+                            <g onclick="setDigestiveStep(4)" class="organ-node">
+                                <path id="org-large-intestine" d="M138,345 L138,272 C138,262 148,258 158,258 L206,258 C216,258 224,264 224,274 L224,342 C224,352 214,356 204,356 L184,356 L184,382" fill="none" stroke="#10b981" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+                                <text x="242" y="295" font-size="11" font-weight="700" fill="#065f46">5. Kalın Bağırsak</text>
+                                <line x1="228" y1="292" x2="240" y2="292" stroke="#10b981" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- 4. İnce Bağırsak (İç Kıvrımlar) -->
+                            <g onclick="setDigestiveStep(3)" class="organ-node">
+                                <rect id="org-small-intestine" x="150" y="270" width="62" height="72" rx="14" fill="#f472b6" stroke="#be185d" stroke-width="2"/>
+                                <path d="M158,284 Q181,276 204,284 Q181,294 158,302 Q181,312 204,320 Q181,330 158,334" fill="none" stroke="#fbcfe8" stroke-width="3" stroke-linecap="round"/>
+                                <text x="34" y="310" font-size="11" font-weight="700" fill="#9d174d">4. İnce Bağırsak</text>
+                                <line x1="124" y1="306" x2="148" y2="306" stroke="#be185d" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- 6. Anüs -->
+                            <g onclick="setDigestiveStep(5)" class="organ-node">
+                                <circle id="org-anus" cx="184" cy="390" r="8" fill="#64748b" stroke="#334155" stroke-width="2"/>
+                                <text x="235" y="393" font-size="11" font-weight="700" fill="#334155">6. Anüs</text>
+                                <line x1="194" y1="390" x2="232" y2="390" stroke="#94a3b8" stroke-dasharray="3 2"/>
+                            </g>
+
+                            <!-- Hareketli Besin Lokması Noktası -->
+                            <circle id="food-bolus" cx="176" cy="82" r="7" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5">
+                                <animate attributeName="r" values="6;8.5;6" dur="1s" repeatCount="indefinite"/>
+                            </circle>
+                        </svg>
+                    </div>
+
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span><i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i>Organların veya <strong>Karaciğer / Pankreas</strong>'ın üzerine tıklayarak incele.</span>
+                        <span id="digestive-step-badge" class="font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Adım 1 / 6</span>
+                    </div>
+                </div>
+
+                <!-- Sağ: Organ Detayları, Fiziksel vs Kimyasal Sindirim ve Villus Emilimi (6 Kolon) -->
+                <div class="lg:col-span-6 space-y-5">
+                    <!-- Aktif Organ Kartı -->
+                    <div id="digestive-detail-card" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div>
+                                <span id="organ-role-tag" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800">Sindirim Kanalı Organı</span>
+                                <h3 id="organ-title" class="text-xl font-extrabold text-slate-900 mt-2">1. Ağız</h3>
+                            </div>
+                            <div id="organ-enzyme-badge" class="text-right bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">Salgı / Enzim</span>
+                                <span id="organ-enzyme-text" class="text-xs font-extrabold text-blue-800">Tükürük Sıvısı</span>
+                            </div>
+                        </div>
+
+                        <p id="organ-general-desc" class="text-sm text-slate-600 leading-relaxed mb-4">
+                            Besinlerin vücuda alındığı ilk duraktır. Dişler ve dil yardımıyla besinler parçalanır, tükürük sıvısı ile ıslatılır.
+                        </p>
+
+                        <!-- Fiziksel vs Kimyasal Sindirim Karşılaştırma Kutuları -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                            <div class="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200">
+                                <div class="flex items-center gap-1.5 text-xs font-extrabold text-blue-900 mb-1">
+                                    <i class="fa-solid fa-hammer"></i>
+                                    <span>Fiziksel (Mekanik) Sindirim</span>
+                                </div>
+                                <p id="organ-physical-text" class="text-xs text-blue-950 leading-relaxed">
+                                    Dişlerin çiğneme ve dilin karıştırma hareketiyle tüm besinler küçük parçalara ayrılır.
+                                </p>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200">
+                                <div class="flex items-center gap-1.5 text-xs font-extrabold text-emerald-900 mb-1">
+                                    <i class="fa-solid fa-flask"></i>
+                                    <span>Kimyasal Sindirim</span>
+                                </div>
+                                <p id="organ-chemical-text" class="text-xs text-emerald-950 leading-relaxed">
+                                    Tükürük içindeki enzimler sayesinde <strong>karbonhidratların</strong> kimyasal sindirimi burada başlar.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Seçilen Besine Özel Durum -->
+                        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5">
+                            <i class="fa-solid fa-lightbulb text-amber-600 mt-0.5"></i>
+                            <div class="text-xs text-amber-950">
+                                <strong id="selected-food-label">Seçili Besin (Ekmek - Karbonhidrat):</strong>
+                                <span id="selected-food-status">Ağızda hem dişlerle fiziksel hem de tükürük enzimleriyle kimyasal sindirime uğrar!</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Besinlerin Sindirim Özeti Tablosu -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h4 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-blue-700"></i>
+                            <span>Besin İçeriklerinin Kimyasal Sindirim Haritası (LGS / 7. Sınıf Özeti)</span>
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 font-bold">
+                                        <th class="p-2.5 rounded-tl-lg">Besin Grubu</th>
+                                        <th class="p-2.5">Başladığı Organ</th>
+                                        <th class="p-2.5">Bittiği Organ</th>
+                                        <th class="p-2.5 rounded-tr-lg">Görevli Salgılar</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-amber-700">Karbonhidrat</td>
+                                        <td class="p-2.5">Ağız</td>
+                                        <td class="p-2.5 font-semibold text-emerald-700">İnce Bağırsak</td>
+                                        <td class="p-2.5">Tükürük + Pankreas Özsuyu + İnce Bağırsak Enzimleri</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-rose-700">Protein</td>
+                                        <td class="p-2.5">Mide</td>
+                                        <td class="p-2.5 font-semibold text-emerald-700">İnce Bağırsak</td>
+                                        <td class="p-2.5">Mide Özsuyu + Pankreas Özsuyu + İnce Bağırsak Enzimleri</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-2.5 font-bold text-emerald-700">Yağ</td>
+                                        <td class="p-2.5">İnce Bağırsak</td>
+                                        <td class="p-2.5 font-semibold text-emerald-700">İnce Bağırsak</td>
+                                        <td class="p-2.5">Safra (Fiziksel) + Pankreas Özsuyu (Kimyasal)</td>
+                                    </tr>
+                                    <tr class="bg-slate-50/70">
+                                        <td class="p-2.5 font-bold text-blue-700">Su, Mineral, Vitamin</td>
+                                        <td colspan="3" class="p-2.5 text-slate-600">Çok küçük yapılı oldukları için <strong>sindirime uğramadan</strong> doğrudan kana emilirler.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BÖLÜM 2: DOLAŞIM SİSTEMİ LABORATUVARI                     -->
+        <!-- ========================================================= -->
+        <section id="section-circulatory" class="hidden space-y-6">
+            <!-- Aktivite Modu ve Nabız Kontrolü -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-heart-pulse text-rose-600"></i>
+                        <span>Kalp, Damarlar ve Kan Dolaşımı Simülatörü</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Aktivite düzeyini değiştirerek kalp atış hızını (nabız) ve kan akışını gözlemle.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setActivityMode('rest')" id="act-rest" class="act-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white shadow transition">
+                        🧘 Dinlenme (72 Nabız)
+                    </button>
+                    <button onclick="setActivityMode('walk')" id="act-walk" class="act-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        🚶 Yürüyüş (105 Nabız)
+                    </button>
+                    <button onclick="setActivityMode('run')" id="act-run" class="act-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                        🏃 Koşu (150 Nabız)
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: Büyük ve Küçük Kan Dolaşımı Şeması (6 Kolon) -->
+                <div class="lg:col-span-6 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Büyük &amp; Küçük Kan Dolaşımı</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setCirculationFilter('all')" id="circ-all" class="circ-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">Tümü</button>
+                            <button onclick="setCirculationFilter('small')" id="circ-small" class="circ-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-800 hover:bg-blue-100">Küçük Dolaşım</button>
+                            <button onclick="setCirculationFilter('big')" id="circ-big" class="circ-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 hover:bg-rose-100">Büyük Dolaşım</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-2xl p-4 relative overflow-hidden">
+                        <svg viewBox="0 0 400 380" class="w-full max-w-[380px] mx-auto h-auto">
+                            <!-- AKCİĞERLER (Üst) -->
+                            <g id="node-lungs">
+                                <path d="M155,35 C125,35 110,65 115,92 C120,108 148,108 165,98 Z" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2"/>
+                                <path d="M245,35 C275,35 290,65 285,92 C280,108 252,108 235,98 Z" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="2"/>
+                                <text x="200" y="68" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="800">AKCİĞERLER</text>
+                                <text x="200" y="83" text-anchor="middle" fill="#7dd3fc" font-size="9.5">CO₂ Verilir • O₂ Alınır</text>
+                            </g>
+
+                            <!-- KÜÇÜK KAN DOLAŞIMI YOLLARI -->
+                            <!-- Sağ Karıncık -> Akciğer Atardamarı (Kirli Kan - Mavi) -->
+                            <path id="path-small-dirty" d="M175,185 C120,175 110,120 135,95" fill="none" stroke="#3b82f6" stroke-width="5" class="blood-flow"/>
+                            <!-- Akciğer -> Sol Kulakçık (Temiz Kan - Kırmızı) -->
+                            <path id="path-small-clean" d="M265,95 C290,120 280,175 225,185" fill="none" stroke="#ef4444" stroke-width="5" class="blood-flow"/>
+
+                            <!-- BÜYÜK KAN DOLAŞIMI YOLLARI -->
+                            <!-- Sol Karıncık -> Aort -> Vücut Organları (Temiz Kan - Kırmızı) -->
+                            <path id="path-big-clean" d="M225,225 C315,235 320,315 245,335" fill="none" stroke="#ef4444" stroke-width="5" class="blood-flow"/>
+                            <!-- Vücut Organları -> Ana Toplardamar -> Sağ Kulakçık (Kirli Kan - Mavi) -->
+                            <path id="path-big-dirty" d="M155,335 C80,315 85,235 175,225" fill="none" stroke="#3b82f6" stroke-width="5" class="blood-flow"/>
+
+                            <!-- KALP (Merkez - 4 Odacık) -->
+                            <g class="heart-beat">
+                                <rect x="155" y="155" width="90" height="95" rx="22" fill="#1e293b" stroke="#f43f5e" stroke-width="3"/>
+                                <!-- Sağ Kulakçık (Şemada sol üst) -->
+                                <rect onclick="showHeartChamber('ra')" x="161" y="161" width="37" height="39" rx="8" fill="#2563eb" class="cursor-pointer hover:opacity-90"/>
+                                <text x="179" y="179" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">Sağ</text>
+                                <text x="179" y="190" text-anchor="middle" fill="#dbeafe" font-size="8">Kulakçık</text>
+
+                                <!-- Sol Kulakçık (Şemada sağ üst) -->
+                                <rect onclick="showHeartChamber('la')" x="202" y="161" width="37" height="39" rx="8" fill="#dc2626" class="cursor-pointer hover:opacity-90"/>
+                                <text x="220" y="179" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">Sol</text>
+                                <text x="220" y="190" text-anchor="middle" fill="#fee2e2" font-size="8">Kulakçık</text>
+
+                                <!-- Sağ Karıncık (Şemada sol alt) -->
+                                <rect onclick="showHeartChamber('rv')" x="161" y="204" width="37" height="40" rx="8" fill="#1d4ed8" class="cursor-pointer hover:opacity-90"/>
+                                <text x="179" y="222" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">Sağ</text>
+                                <text x="179" y="233" text-anchor="middle" fill="#dbeafe" font-size="8">Karıncık</text>
+
+                                <!-- Sol Karıncık (Şemada sağ alt) -->
+                                <rect onclick="showHeartChamber('lv')" x="202" y="204" width="37" height="40" rx="8" fill="#b91c1c" class="cursor-pointer hover:opacity-90"/>
+                                <text x="220" y="222" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">Sol</text>
+                                <text x="220" y="233" text-anchor="middle" fill="#fee2e2" font-size="8">Karıncık</text>
+                            </g>
+
+                            <!-- VÜCUT ORGANLARI (Alt) -->
+                            <g id="node-body">
+                                <rect x="135" y="312" width="130" height="48" rx="14" fill="#10b981" fill-opacity="0.2" stroke="#10b981" stroke-width="2"/>
+                                <text x="200" y="334" text-anchor="middle" fill="#d1fae5" font-size="11.5" font-weight="800">VÜCUT ORGANLARI</text>
+                                <text x="200" y="349" text-anchor="middle" fill="#6ee7b7" font-size="9.5">O₂ &amp; Besin Verilir • CO₂ Alınır</text>
+                            </g>
+
+                            <!-- Etiketler -->
+                            <text x="68" y="135" fill="#93c5fd" font-size="9.5" font-weight="700">Akciğer Atardamarı</text>
+                            <text x="68" y="147" fill="#60a5fa" font-size="8.5">(Kirli Kan Taşır!)</text>
+
+                            <text x="275" y="135" fill="#fca5a5" font-size="9.5" font-weight="700">Akciğer Toplardamarı</text>
+                            <text x="275" y="147" fill="#f87171" font-size="8.5">(Temiz Kan Taşır!)</text>
+
+                            <text x="285" y="285" fill="#fca5a5" font-size="9.5" font-weight="700">Aort Atardamarı</text>
+                            <text x="42" y="285" fill="#93c5fd" font-size="9.5" font-weight="700">Alt/Üst Ana Toplardamar</text>
+                        </svg>
+
+                        <!-- Canlı Nabız Göstergesi -->
+                        <div class="mt-3 flex items-center justify-between bg-slate-800/90 px-4 py-2.5 rounded-xl border border-slate-700 text-xs">
+                            <div class="flex items-center gap-2 text-rose-400 font-bold">
+                                <i class="fa-solid fa-heart heart-beat"></i>
+                                <span>Nabız: <strong id="bpm-display" class="text-white text-sm">72 atım/dk</strong></span>
+                            </div>
+                            <div class="text-slate-300">
+                                Tansiyon: <strong id="bp-display" class="text-emerald-400">120 / 80 mmHg</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seçilen Kalp Odacığı / Dolaşım Bilgisi -->
+                    <div id="heart-info-box" class="mt-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-950 leading-relaxed">
+                        <strong>İpucu:</strong> Kalbin 4 odacığından birinin üzerine tıklayarak görevini görebilirsin. Kalbin <strong>sol tarafında temiz (O₂ zengin)</strong>, <strong>sağ tarafında kirli (CO₂ zengin)</strong> kan bulunur.
+                    </div>
+                </div>
+
+                <!-- Sağ: Damarlar, Kan Hücreleri ve Kan Grupları Laboratuvarı (6 Kolon) -->
+                <div class="lg:col-span-6 space-y-5">
+                    <!-- 1. Damar Çeşitleri Kartı -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h3 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-road text-rose-600"></i>
+                            <span>Damar Çeşitleri ve Özellikleri</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                                <span class="font-extrabold text-rose-800 block mb-1">1. Atardamar</span>
+                                <p class="text-slate-700 leading-relaxed">Kanı kalpten organlara taşır. Basıncı ve akış hızı en yüksektir. <em>Akciğer atardamarı hariç</em> temiz kan taşır.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                                <span class="font-extrabold text-blue-800 block mb-1">2. Toplardamar</span>
+                                <p class="text-slate-700 leading-relaxed">Kanı organlardan kalbe getirir. Tek yöne açılan kapakçıklar içerir. <em>Akciğer toplardamarı hariç</em> kirli kan taşır.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-purple-50 border border-purple-200">
+                                <span class="font-extrabold text-purple-800 block mb-1">3. Kılcal Damar</span>
+                                <p class="text-slate-700 leading-relaxed">Atardamar ile toplardamarı bağlar. Akış hızı en yavaştır; hücrelerle madde alışverişi burada gerçekleşir.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Kanın Yapısı (Plazma + Kan Hücreleri) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h3 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-droplet text-red-600"></i>
+                            <span>Kanın Yapısı: Kan Plazması (%55) ve Kan Hücreleri (%45)</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                            <div class="p-3 rounded-xl bg-red-50 border border-red-200">
+                                <span class="font-extrabold text-red-800 block mb-1">🔴 Alyuvar</span>
+                                <p class="text-slate-700">Kana kırmızı rengini veren <strong>hemoglobin</strong> taşır. Oksijen ve karbondioksit taşınmasında görevlidir.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-100 border border-slate-300">
+                                <span class="font-extrabold text-slate-800 block mb-1">⚪ Akyuvar</span>
+                                <p class="text-slate-700">Vücuda giren mikroplara karşı savaşır, bağışıklığı sağlar. Hastalık anında sayısı artar.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                                <span class="font-extrabold text-amber-800 block mb-1">🟡 Kan Pulcukları</span>
+                                <p class="text-slate-700">Yaralanmalarda kanın <strong>pıhtılaşmasını</strong> sağlayarak kan kaybını önler.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. İnteraktif Kan Grubu Alışveriş Simülatörü -->
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                        <h3 class="text-sm font-extrabold text-slate-900 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-hand-holding-medical text-emerald-600"></i>
+                            <span>Kan Nakli Uyumluluk Testi (Aynı Grup &amp; Aynı Rh Kuralı)</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-3">7. sınıf müfredatına göre kan alışverişi yalnızca <strong>aynı kan grubu</strong> ve <strong>aynı Rh faktörü</strong> arasında yapılır.</p>
+                        <div class="grid grid-cols-2 gap-3 mb-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Verici Kan Grubu</label>
+                                <select id="donor-blood" onchange="checkBloodCompatibility()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                                    <option value="A+">A Rh (+)</option>
+                                    <option value="A-">A Rh (-)</option>
+                                    <option value="B+">B Rh (+)</option>
+                                    <option value="B-">B Rh (-)</option>
+                                    <option value="AB+">AB Rh (+)</option>
+                                    <option value="AB-">AB Rh (-)</option>
+                                    <option value="0+">0 Rh (+)</option>
+                                    <option value="0-">0 Rh (-)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 mb-1">Alıcı Kan Grubu</label>
+                                <select id="recipient-blood" onchange="checkBloodCompatibility()" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50">
+                                    <option value="A+">A Rh (+)</option>
+                                    <option value="A-">A Rh (-)</option>
+                                    <option value="B+">B Rh (+)</option>
+                                    <option value="B-">B Rh (-)</option>
+                                    <option value="AB+">AB Rh (+)</option>
+                                    <option value="AB-">AB Rh (-)</option>
+                                    <option value="0+">0 Rh (+)</option>
+                                    <option value="0-">0 Rh (-)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="blood-compat-result" class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                            ✅ UYUMLU: A Rh (+) vericiden A Rh (+) alıcıya kan nakli yapılabilir.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BÖLÜM 3: SİSTEMLER ARASI İŞ BİRLİĞİ VE DEĞERLENDİRME QUİZİ -->
+        <!-- ========================================================= -->
+        <section id="section-connection" class="hidden space-y-6">
+            <!-- İki Sistem Nasıl Birlikte Çalışır? -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-link text-indigo-600"></i>
+                    <span>Sindirim ve Dolaşım Sistemi Birlikte Nasıl Çalışır?</span>
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 mb-5">
+                    Yediğimiz besinlerin hücrelerimize enerji verebilmesi için önce sindirim sistemi tarafından yapı taşlarına ayrılması, ardından dolaşım sistemiyle tüm hücrelere taşınması gerekir:
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                        <span class="text-xs font-extrabold text-amber-700 block mb-1">1. Sindirim Tamamlanır</span>
+                        <p class="text-xs text-slate-700 leading-relaxed">Karbonhidratlar glikoza, proteinler amino asitlere, yağlar yağ asidi ve gliserole dönüştürülür.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-pink-50 border border-pink-200">
+                        <span class="text-xs font-extrabold text-pink-700 block mb-1">2. Villuslardan Kana Emilim</span>
+                        <p class="text-xs text-slate-700 leading-relaxed">İnce bağırsak iç yüzeyindeki <strong>villuslar</strong>, sindirilmiş besinleri kılcal kan damarlarına aktarır.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+                        <span class="text-xs font-extrabold text-rose-700 block mb-1">3. Kalp Pompalar</span>
+                        <p class="text-xs text-slate-700 leading-relaxed">Besin ve oksijen bakımından zenginleşen kan, kalbin <strong>sol karıncığından</strong> aort ile tüm vücuda pompalanır.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <span class="text-xs font-extrabold text-emerald-700 block mb-1">4. Hücrelerde Enerji Üretimi</span>
+                        <p class="text-xs text-slate-700 leading-relaxed">Kılcal damarlardan hücrelere geçen besin ve oksijen ile enerji üretilir; oluşan atıklar toplardamarlarla uzaklaştırılır.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8 Soruluk İnteraktif Konu Tarama Testi -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">7. Sınıf Konu Değerlendirme Testi (8 Soru)</h3>
+                        <p class="text-xs text-slate-500">Seçeneklere tıklayarak cevabını ve anında açıklamasını kontrol et.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span id="quiz-score-badge" class="text-xs font-extrabold bg-blue-100 text-blue-900 px-3 py-1.5 rounded-full">Skor: 0 / 8</span>
+                        <button onclick="resetQuiz()" class="text-xs font-bold text-slate-600 hover:text-slate-900 underline">Testi Sıfırla</button>
+                    </div>
+                </div>
+
+                <div id="quiz-container" class="space-y-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. SEKME GEÇİŞLERİ
+        // ==========================================
+        function switchTab(tabName) {
+            ['digestive', 'circulatory', 'connection'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-emerald-500', 'shadow');
+                btn.classList.add('bg-white/10');
+            });
+
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-white/10');
+            activeBtn.classList.add('bg-emerald-500', 'shadow');
+        }
+
+        // ==========================================
+        // 2. SİNDİRİM SİSTEMİ VERİLERİ & SİMÜLASYONU
+        // ==========================================
+        let selectedFoodType = 'carb';
+        let currentDigestiveStep = 0;
+        let autoPlayInterval = null;
+
+        const FOOD_LABELS = {
+            carb: 'Ekmek (Karbonhidrat)',
+            protein: 'Tavuk Eti (Protein)',
+            fat: 'Zeytinyağı (Yağ)',
+            mixed: 'Karışık Öğün (Karbonhidrat + Protein + Yağ)'
+        };
+
+        const DIGESTIVE_STEPS = [
+            {
+                id: 'org-mouth',
+                cx: 176, cy: 82,
+                role: 'Sindirim Kanalı • 1. Durak',
+                title: '1. Ağız',
+                enzyme: 'Tükürük Sıvısı (Amilaz)',
+                desc: 'Besinlerin vücuda alındığı ilk duraktır. Dişler besinleri keser ve öğütür, dil besinleri karıştırarak yutağa iter.',
+                physical: 'Dişlerin çiğneme ve dilin karıştırma hareketiyle tüm besinler küçük parçalara ayrılır.',
+                chemical: 'Tükürük sıvısındaki enzimler sayesinde karbonhidratların kimyasal sindirimi burada başlar.',
+                foodNotes: {
+                    carb: 'Ağızda hem dişlerle fiziksel hem de tükürük enzimleriyle kimyasal sindirime uğrar!',
+                    protein: 'Ağızda yalnızca dişlerle fiziksel sindirime uğrar; kimyasal sindirimi henüz başlamaz.',
+                    fat: 'Ağızda yalnızca fiziksel olarak parçalanır; kimyasal sindirimi başlamaz.',
+                    mixed: 'Tüm besinler fiziksel olarak parçalanırken sadece karbonhidratların kimyasal sindirimi başlar.'
+                }
+            },
+            {
+                id: 'org-esophagus',
+                cx: 178, cy: 140,
+                role: 'Sindirim Kanalı • 2. Durak',
+                title: '2. Yutak ve Yemek Borusu',
+                enzyme: 'Sindirim Enzimi Yok',
+                desc: 'Yutak, ağızda çiğnenen besin lokmasını yemek borusuna iletir. Yemek borusu yapısındaki düz kasların kasılıp gevşeme hareketiyle besini mideye taşır.',
+                physical: 'Yutak ve yemek borusunda fiziksel sindirim gerçekleşmez; sadece iletim yapılır.',
+                chemical: 'Yutak ve yemek borusunda kimyasal sindirim gerçekleşmez.',
+                foodNotes: {
+                    carb: 'Yutak ve yemek borusundan herhangi bir sindirime uğramadan doğrudan mideye geçer.',
+                    protein: 'Yutak ve yemek borusundan sindirime uğramadan mideye iletilir.',
+                    fat: 'Yutak ve yemek borusundan sindirime uğramadan mideye iletilir.',
+                    mixed: 'Hiçbir besin grubu bu iki organda fiziksel veya kimyasal sindirime uğramaz.'
+                }
+            },
+            {
+                id: 'org-stomach',
+                cx: 196, cy: 212,
+                role: 'Sindirim Kanalı • 3. Durak',
+                title: '3. Mide',
+                enzyme: 'Mide Özsuyu & Mide Asidi',
+                desc: 'Sindirim sisteminin en geniş bölümüdür. Kaslı yapısıyla kasılıp gevşeyerek besinleri bulamaç haline getirir.',
+                physical: 'Mide kaslarının kasılıp gevşeme (çalkalama) hareketiyle besinler fiziksel sindirime uğrar.',
+                chemical: 'Mide özsuyundaki enzimler sayesinde proteinlerin kimyasal sindirimi burada başlar.',
+                foodNotes: {
+                    carb: 'Midede çalkalama hareketiyle fiziksel sindirime uğrar; karbonhidratların kimyasal sindirimi midede durur.',
+                    protein: 'Midede hem çalkalama ile fiziksel hem de mide özsuyu ile kimyasal sindirimi başlar!',
+                    fat: 'Midede yalnızca çalkalama hareketiyle fiziksel olarak karışır; kimyasal sindirimi başlamaz.',
+                    mixed: 'Mide özsuyu proteinlerin kimyasal sindirimini başlatır; tüm besinler çalkalanır.'
+                }
+            },
+            {
+                id: 'org-small-intestine',
+                cx: 181, cy: 306,
+                role: 'Sindirim Kanalı • 4. Durak (En Uzun Bölüm)',
+                title: '4. İnce Bağırsak ve Villuslar',
+                enzyme: 'Pankreas Özsuyu + Safra + Bağırsak Enzimleri',
+                desc: 'Tüm besinlerin kimyasal sindiriminin tamamlandığı ve sindirilmiş besinlerin villuslar aracılığıyla kana emildiği organdır.',
+                physical: 'Karaciğerden gelen safra sıvısı yağların fiziksel sindirimini gerçekleştirir.',
+                chemical: 'Pankreas özsuyu ve ince bağırsak enzimleriyle karbonhidrat, protein ve yağların kimyasal sindirimi tamamlanır.',
+                foodNotes: {
+                    carb: 'Pankreas özsuyu ve bağırsak enzimleriyle glikoza kadar parçalanır ve villuslardan kana emilir!',
+                    protein: 'Pankreas özsuyu ve bağırsak enzimleriyle amino asitlere kadar parçalanır ve villuslardan kana emilir!',
+                    fat: 'Önce safra sıvısıyla fiziksel, ardından pankreas özsuyuyla kimyasal sindirimi başlayıp tamamlanır ve emilir!',
+                    mixed: 'Karbonhidrat, protein ve yağların tamamının kimyasal sindirimi burada biter ve villuslardan kana emilir!'
+                }
+            },
+            {
+                id: 'org-large-intestine',
+                cx: 224, cy: 300,
+                role: 'Sindirim Kanalı • 5. Durak',
+                title: '5. Kalın Bağırsak',
+                enzyme: 'Sindirim Enzimi Yok (Villus Yok)',
+                desc: 'İnce bağırsaktan gelen besin posası içerisindeki fazla su, mineraller ve B-K vitaminlerinin kana emildiği organdır.',
+                physical: 'Kalın bağırsakta fiziksel sindirim gerçekleşmez.',
+                chemical: 'Kalın bağırsakta kimyasal sindirim gerçekleşmez.',
+                foodNotes: {
+                    carb: 'Sindirilmiş karbonhidratlar ince bağırsakta emildiği için buraya posa ve su geçer.',
+                    protein: 'Sindirilmiş proteinler ince bağırsakta emildiği için buraya posa ve su geçer.',
+                    fat: 'Sindirilmiş yağlar ince bağırsakta emildiği için buraya posa ve su geçer.',
+                    mixed: 'Karbonhidrat, protein ve yağ sindirimi yapılmaz; su, mineral ve B-K vitaminleri emilir.'
+                }
+            },
+            {
+                id: 'org-anus',
+                cx: 184, cy: 390,
+                role: 'Sindirim Kanalı • 6. Durak',
+                title: '6. Anüs',
+                enzyme: 'Sindirim Yok',
+                desc: 'Kalın bağırsakta suyu emildikten sonra kalan katı sindirim atıklarının (dışkı) vücut dışına atıldığı bölümdür.',
+                physical: 'Fiziksel sindirim gerçekleşmez.',
+                chemical: 'Kimyasal sindirim gerçekleşmez.',
+                foodNotes: {
+                    carb: 'Sindirilemeyen posa atıkları anüs yoluyla vücuttan uzaklaştırılır.',
+                    protein: 'Sindirilemeyen posa atıkları anüs yoluyla vücuttan uzaklaştırılır.',
+                    fat: 'Sindirilemeyen posa atıkları anüs yoluyla vücuttan uzaklaştırılır.',
+                    mixed: 'Sindirim atıkları vücut dışına atılarak sindirim süreci tamamlanır.'
+                }
+            }
+        ];
+
+        const HELPER_ORGANS = {
+            liver: {
+                id: 'org-liver',
+                role: 'Sindirime Yardımcı Organ',
+                title: 'Karaciğer (Safra Sıvısı Üretimi)',
+                enzyme: 'Safra Salgısı (Enzim İçermez!)',
+                desc: 'Karaciğer ürettiği safra sıvısını safra kesesinde depolar ve bir kanalla ince bağırsağa gönderir. Yağların sindirimini kolaylaştırır.',
+                physical: 'Safra sıvısı büyük yağ damlacıklarını küçük yağ damlacıklarına ayırarak FİZİKSEL sindirim yapar.',
+                chemical: 'Safra sıvısında sindirim enzimi bulunmadığı için KİMYASAL sindirim yapmaz!'
+            },
+            pancreas: {
+                id: 'org-pancreas',
+                role: 'Sindirime Yardımcı Organ',
+                title: 'Pankreas (Pankreas Özsuyu)',
+                enzyme: 'Pankreas Özsuyu Enzimleri',
+                desc: 'Ürettiği pankreas özsuyunu bir kanalla ince bağırsağa göndererek üç temel besin grubunun da kimyasal sindirimini sağlar.',
+                physical: 'Fiziksel sindirim görevi yoktur.',
+                chemical: 'İçerdiği enzimlerle karbonhidrat, protein ve yağların KİMYASAL sindirimini gerçekleştirir.'
+            }
+        };
+
+        function selectFood(type) {
+            selectedFoodType = type;
+            document.querySelectorAll('.food-btn').forEach(btn => {
+                btn.classList.remove('border-2', 'border-amber-500', 'bg-amber-50', 'text-amber-900');
+                btn.classList.add('border', 'border-slate-200', 'bg-slate-50', 'text-slate-700');
+            });
+            const active = document.getElementById(`food-${type}`);
+            active.classList.remove('border', 'border-slate-200', 'bg-slate-50', 'text-slate-700');
+            active.classList.add('border-2', 'border-amber-500', 'bg-amber-50', 'text-amber-900');
+
+            setDigestiveStep(currentDigestiveStep);
+        }
+
+        function clearOrganHighlights() {
+            document.querySelectorAll('.organ-active').forEach(el => el.classList.remove('organ-active'));
+        }
+
+        function setDigestiveStep(stepIdx) {
+            currentDigestiveStep = (stepIdx + DIGESTIVE_STEPS.length) % DIGESTIVE_STEPS.length;
+            const step = DIGESTIVE_STEPS[currentDigestiveStep];
+
+            clearOrganHighlights();
+            const svgEl = document.getElementById(step.id);
+            if (svgEl) svgEl.classList.add('organ-active');
+
+            const bolus = document.getElementById('food-bolus');
+            bolus.setAttribute('cx', step.cx);
+            bolus.setAttribute('cy', step.cy);
+
+            document.getElementById('digestive-step-badge').textContent = `Adım ${currentDigestiveStep + 1} / 6`;
+            document.getElementById('organ-role-tag').textContent = step.role;
+            document.getElementById('organ-title').textContent = step.title;
+            document.getElementById('organ-enzyme-text').textContent = step.enzyme;
+            document.getElementById('organ-general-desc').textContent = step.desc;
+            document.getElementById('organ-physical-text').textContent = step.physical;
+            document.getElementById('organ-chemical-text').textContent = step.chemical;
+
+            document.getElementById('selected-food-label').textContent = `Seçili Besin (${FOOD_LABELS[selectedFoodType]}): `;
+            document.getElementById('selected-food-status').textContent = step.foodNotes[selectedFoodType];
+        }
+
+        function selectHelperOrgan(key) {
+            stopDigestiveAutoPlay();
+            const helper = HELPER_ORGANS[key];
+            clearOrganHighlights();
+            document.getElementById(helper.id).classList.add('organ-active');
+
+            document.getElementById('organ-role-tag').textContent = helper.role;
+            document.getElementById('organ-title').textContent = helper.title;
+            document.getElementById('organ-enzyme-text').textContent = helper.enzyme;
+            document.getElementById('organ-general-desc').textContent = helper.desc;
+            document.getElementById('organ-physical-text').textContent = helper.physical;
+            document.getElementById('organ-chemical-text').textContent = helper.chemical;
+            document.getElementById('selected-food-label').textContent = 'Sınav Notu: ';
+            document.getElementById('selected-food-status').textContent = 'Karaciğer ve pankreas sindirim kanalı organı değildir; salgılarını kanallarla ince bağırsağa gönderen yardımcı organlardır.';
+        }
+
+        function nextDigestiveStep() {
+            setDigestiveStep(currentDigestiveStep + 1);
+        }
+
+        function prevDigestiveStep() {
+            setDigestiveStep(currentDigestiveStep - 1);
+        }
+
+        function toggleDigestiveAutoPlay() {
+            if (autoPlayInterval) {
+                stopDigestiveAutoPlay();
+            } else {
+                const btn = document.getElementById('btn-digestive-play');
+                btn.innerHTML = '<i class="fa-solid fa-pause mr-1"></i> Durdur';
+                btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+                autoPlayInterval = setInterval(() => {
+                    nextDigestiveStep();
+                }, 2600);
+            }
+        }
+
+        function stopDigestiveAutoPlay() {
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+                const btn = document.getElementById('btn-digestive-play');
+                btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> Otomatik Oynat';
+                btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+            }
+        }
+
+        // ==========================================
+        // 3. DOLAŞIM SİSTEMİ SİMÜLATÖRÜ
+        // ==========================================
+        function setActivityMode(mode) {
+            document.querySelectorAll('.act-btn').forEach(b => {
+                b.classList.remove('bg-rose-600', 'text-white', 'shadow');
+                b.classList.add('bg-slate-100', 'text-slate-700');
+            });
+            const active = document.getElementById(`act-${mode}`);
+            active.classList.remove('bg-slate-100', 'text-slate-700');
+            active.classList.add('bg-rose-600', 'text-white', 'shadow');
+
+            const root = document.documentElement;
+            if (mode === 'rest') {
+                root.style.setProperty('--beat-duration', '0.85s');
+                root.style.setProperty('--flow-duration', '1.3s');
+                document.getElementById('bpm-display').textContent = '72 atım/dk';
+                document.getElementById('bp-display').textContent = '120 / 80 mmHg';
+            } else if (mode === 'walk') {
+                root.style.setProperty('--beat-duration', '0.57s');
+                root.style.setProperty('--flow-duration', '0.85s');
+                document.getElementById('bpm-display').textContent = '105 atım/dk';
+                document.getElementById('bp-display').textContent = '135 / 85 mmHg';
+            } else {
+                root.style.setProperty('--beat-duration', '0.40s');
+                root.style.setProperty('--flow-duration', '0.50s');
+                document.getElementById('bpm-display').textContent = '150 atım/dk';
+                document.getElementById('bp-display').textContent = '155 / 90 mmHg';
+            }
+        }
+
+        function setCirculationFilter(filter) {
+            const smallDirty = document.getElementById('path-small-dirty');
+            const smallClean = document.getElementById('path-small-clean');
+            const bigClean = document.getElementById('path-big-clean');
+            const bigDirty = document.getElementById('path-big-dirty');
+            const infoBox = document.getElementById('heart-info-box');
+
+            if (filter === 'small') {
+                smallDirty.style.opacity = '1';
+                smallClean.style.opacity = '1';
+                bigClean.style.opacity = '0.15';
+                bigDirty.style.opacity = '0.15';
+                infoBox.innerHTML = '<strong>Küçük Kan Dolaşımı:</strong> Kalbin <strong>sağ karıncığından</strong> çıkan kirli kan, akciğer atardamarıyla akciğerlere gider; burada oksijen bakımından temizlenip akciğer toplardamarıyla kalbin <strong>sol kulakçığına</strong> döner. Amacı kanı temizlemektir.';
+            } else if (filter === 'big') {
+                smallDirty.style.opacity = '0.15';
+                smallClean.style.opacity = '0.15';
+                bigClean.style.opacity = '1';
+                bigDirty.style.opacity = '1';
+                infoBox.innerHTML = '<strong>Büyük Kan Dolaşımı:</strong> Kalbin <strong>sol karıncığından</strong> aort ile pompalanan temiz kan tüm vücut organlarına besin ve oksijen dağıtır; kirlenen kan alt ve üst ana toplardamarlarla kalbin <strong>sağ kulakçığına</strong> döner.';
+            } else {
+                smallDirty.style.opacity = '1';
+                smallClean.style.opacity = '1';
+                bigClean.style.opacity = '1';
+                bigDirty.style.opacity = '1';
+                infoBox.innerHTML = '<strong>Tüm Dolaşım Aktif:</strong> Küçük dolaşım kalp ile akciğerler arasında kanı temizler; büyük dolaşım kalp ile tüm vücut arasında madde taşınmasını sağlar.';
+            }
+        }
+
+        function showHeartChamber(chamber) {
+            const infoBox = document.getElementById('heart-info-box');
+            const chambers = {
+                ra: '<strong>Sağ Kulakçık:</strong> Alt ve üst ana toplardamarlarla vücuttan gelen <strong>kirli (CO₂ bakımından zengin)</strong> kanın kalbe ilk girdiği odacıktır.',
+                rv: '<strong>Sağ Karıncık:</strong> Sağ kulakçıktan gelen kirli kanı <strong>akciğer atardamarı</strong> ile temizlenmek üzere akciğerlere pompalar (Küçük dolaşım başlangıcı).',
+                la: '<strong>Sol Kulakçık:</strong> Akciğerlerde oksijen bakımından temizlenen kanın <strong>akciğer toplardamarı</strong> ile kalbe döndüğü odacıktır.',
+                lv: '<strong>Sol Karıncık:</strong> Kas tabakası en kalın odacıktır. Temiz kanı en büyük atardamar olan <strong>Aort</strong> ile tüm vücuda pompalar (Büyük dolaşım başlangıcı).'
+            };
+            infoBox.innerHTML = chambers[chamber];
+        }
+
+        function checkBloodCompatibility() {
+            const donor = document.getElementById('donor-blood').value;
+            const recipient = document.getElementById('recipient-blood').value;
+            const resBox = document.getElementById('blood-compat-result');
+
+            if (donor === recipient) {
+                resBox.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
+                resBox.textContent = `✅ UYUMLU: ${donor} vericiden ${recipient} alıcıya kan nakli yapılabilir.`;
+            } else {
+                resBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800';
+                resBox.textContent = `❌ UYUMSUZ: ${donor} ile ${recipient} kan grupları farklı olduğu için kan nakli yapılamaz (Çökelme riski).`;
+            }
+        }
+
+        // ==========================================
+        // 4. 8 SORULUK DEĞERLENDİRME QUİZİ
+        // ==========================================
+        const QUIZ_QUESTIONS = [
+            {
+                q: '1. Karbonhidrat, protein ve yağların kimyasal sindiriminin tamamlandığı ve besinlerin villuslar aracılığıyla kana emildiği organ hangisidir?',
+                options: ['Mide', 'İnce Bağırsak', 'Kalın Bağırsak', 'Yemek Borusu'],
+                answer: 1,
+                exp: 'Tüm besinlerin kimyasal sindirimi ince bağırsakta tamamlanır ve villus adı verilen çıkıntılardan kana emilir.'
+            },
+            {
+                q: '2. Karaciğer tarafından üretilen safra sıvısı ile ilgili aşağıdakilerden hangisi doğrudur?',
+                options: ['Proteinlerin kimyasal sindirimini başlatır', 'Yağların fiziksel sindirimini gerçekleştirir', 'Mide özsuyunun içinde bulunur', 'Karbonhidratları glikoza dönüştürür'],
+                answer: 1,
+                exp: 'Safra sıvısı enzim içermez; büyük yağ damlacıklarını küçük yağ damlacıklarına ayırarak fiziksel sindirim yapar.'
+            },
+            {
+                q: '3. Kalbin bölümleri ve taşıdıkları kan ile ilgili hangi eşleştirme doğrudur?',
+                options: ['Sol kulakçık – Kirli kan', 'Sağ karıncık – Temiz kan', 'Sol karıncık – Temiz kan', 'Sağ kulakçık – Temiz kan'],
+                answer: 2,
+                exp: 'Kalbin sol tarafında (sol kulakçık ve sol karıncık) daima temiz kan, sağ tarafında ise kirli kan bulunur.'
+            },
+            {
+                q: '4. Atardamar olduğu halde kirli kan taşıyan damar aşağıdakilerden hangisidir?',
+                options: ['Aort atardamarı', 'Akciğer atardamarı', 'Böbrek atardamarı', 'Akciğer toplardamarı'],
+                answer: 1,
+                exp: 'Akciğer atardamarı sağ karıncıktaki kirli kanı temizlenmek üzere akciğerlere götürür.'
+            },
+            {
+                q: '5. Küçük kan dolaşımı kalbin hangi odacığından başlar ve hangi odacığında sona erer?',
+                options: ['Sol karıncık → Sağ kulakçık', 'Sağ karıncık → Sol kulakçık', 'Sağ kulakçık → Sol karıncık', 'Sol kulakçık → Sağ karıncık'],
+                answer: 1,
+                exp: 'Küçük kan dolaşımı sağ karıncıktan başlar, akciğerlerde temizlenen kan sol kulakçığa döner.'
+            },
+            {
+                q: '6. Vücuda giren mikroplara karşı savaşarak bağışıklık sağlayan kan hücresi hangisidir?',
+                options: ['Alyuvar', 'Akyuvar', 'Kan pulcukları', 'Kan plazması'],
+                answer: 1,
+                exp: 'Akyuvarlar (beyaz kan hücreleri) mikropları yok ederek vücudun savunma sistemini oluşturur.'
+            },
+            {
+                q: '7. Aşağıdaki besinlerden hangisi sindirime uğramadan doğrudan kana geçebilir?',
+                options: ['Ekmek (Nişasta)', 'Yumurta (Protein)', 'Zeytinyağı (Yağ)', 'Su ve Vitaminler'],
+                answer: 3,
+                exp: 'Su, mineraller ve vitaminler çok küçük yapılı oldukları için sindirilmeden doğrudan kana emilir.'
+            },
+            {
+                q: '8. Kalın bağırsağın temel görevi aşağıdakilerden hangisidir?',
+                options: ['Yağların kimyasal sindirimini tamamlamak', 'Posa içindeki fazla su, mineral ve B-K vitaminlerini emmek', 'Safra sıvısı salgılamak', 'Proteinleri amino asitlere ayırmak'],
+                answer: 1,
+                exp: 'Kalın bağırsakta sindirim gerçekleşmez; su, mineraller ve B ile K vitaminlerinin emilimi yapılır.'
+            }
+        ];
+
+        let quizAnswers = {};
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+
+            QUIZ_QUESTIONS.forEach((item, qIdx) => {
+                const userChoice = quizAnswers[qIdx];
+                let optionsHtml = '';
+
+                item.options.forEach((opt, optIdx) => {
+                    let btnClass = 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800';
+                    if (userChoice !== undefined) {
+                        if (optIdx === item.answer) {
+                            btnClass = 'bg-emerald-100 border-emerald-500 text-emerald-950 font-bold';
+                        } else if (optIdx === userChoice) {
+                            btnClass = 'bg-rose-100 border-rose-500 text-rose-950 font-bold';
+                        } else {
+                            btnClass = 'bg-slate-50 border-slate-200 text-slate-400';
+                        }
+                    }
+
+                    optionsHtml += `
+                        <button onclick="answerQuiz(${qIdx}, ${optIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnClass}">
+                            <span class="font-extrabold mr-1.5">${['A', 'B', 'C', 'D'][optIdx]})</span> ${opt}
+                        </button>
+                    `;
+                });
+
+                const explanationHtml = userChoice !== undefined ? `
+                    <div class="mt-2.5 p-3 rounded-xl text-xs ${userChoice === item.answer ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                        <strong>${userChoice === item.answer ? '✅ Doğru!' : '💡 Açıklama:'}</strong> ${item.exp}
+                    </div>
+                ` : '';
+
+                container.innerHTML += `
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+                        <p class="text-xs sm:text-sm font-bold text-slate-900 mb-3">${item.q}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${optionsHtml}</div>
+                        ${explanationHtml}
+                    </div>
+                `;
+            });
+
+            const correctCount = Object.keys(quizAnswers).filter(k => quizAnswers[k] === QUIZ_QUESTIONS[k].answer).length;
+            document.getElementById('quiz-score-badge').textContent = `Skor: ${correctCount} / ${QUIZ_QUESTIONS.length}`;
+        }
+
+        function answerQuiz(qIdx, optIdx) {
+            if (quizAnswers[qIdx] !== undefined) return;
+            quizAnswers[qIdx] = optIdx;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            quizAnswers = {};
+            renderQuiz();
+        }
+
+        // ==========================================
+        // 5. QR KOD OLUŞTURMA VE PNG KART İNDİRME
+        // ==========================================
+        function openQrModal() {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            initQrModal();
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qr-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function initQrModal() {
+            const input = document.getElementById('qr-link-input');
+            const warningBox = document.getElementById('local-info-box');
+            const href = window.location.href || '';
+            const isLocal = href.startsWith('file://') || href.startsWith('about:') || href.startsWith('blob:') || href.includes('srcdoc') || href === '';
+
+            if (isLocal) {
+                warningBox.classList.remove('hidden');
+                if (!input.value) {
+                    input.value = 'https://kullaniciadi.github.io/fen-simulasyon/';
+                }
+            } else {
+                warningBox.classList.add('hidden');
+                if (!input.value) {
+                    input.value = href;
+                }
+            }
+
+            generateQrVisual(input.value.trim());
+
+            input.oninput = () => {
+                const val = input.value.trim();
+                if (val) {
+                    generateQrVisual(val);
+                    if (val.startsWith('http://') || val.startsWith('https://')) {
+                        warningBox.classList.add('hidden');
+                    }
+                }
+            };
+        }
+
+        function generateQrVisual(text) {
+            const box = document.getElementById('qr-code-box');
+            box.innerHTML = '';
+
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, {
+                    text: text,
+                    width: 170,
+                    height: 170,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+        }
+
+        function copyQrLink() {
+            const input = document.getElementById('qr-link-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                alert('Simülasyon bağlantısı kopyalandı!');
+            } catch (e) {
+                alert('Bağlantı seçildi, Ctrl+C ile kopyalayabilirsiniz.');
+            }
+        }
+
+        function downloadQrCardPNG() {
+            const box = document.getElementById('qr-code-box');
+            const sourceCanvas = box.querySelector('canvas');
+            const sourceImg = box.querySelector('img');
+            const urlText = document.getElementById('qr-link-input').value.trim();
+
+            const card = document.createElement('canvas');
+            card.width = 600;
+            card.height = 740;
+            const ctx = card.getContext('2d');
+
+            // Arka plan ve çerçeve
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, card.width, card.height);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(14, 14, card.width - 28, card.height - 28);
+
+            // Üst Rozet
+            ctx.fillStyle = '#059669';
+            ctx.fillRect(150, 52, 300, 38);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 18px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('7. SINIF FEN BİLİMLERİ', 300, 77);
+
+            // Başlık
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 28px Inter, sans-serif';
+            ctx.fillText('Sindirim ve Dolaşım Sistemi', 300, 138);
+            ctx.font = '700 22px Inter, sans-serif';
+            ctx.fillStyle = '#334155';
+            ctx.fillText('İnteraktif Simülasyon', 300, 170);
+
+            // QR Kodu Ortaya Çiz
+            const drawFooterAndSave = () => {
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 18px Inter, sans-serif';
+                ctx.fillText('Kameranı Okut ve Laboratuvarı Aç', 300, 585);
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '13px monospace';
+                const shortUrl = urlText.length > 52 ? urlText.slice(0, 49) + '...' : urlText;
+                ctx.fillText(shortUrl, 300, 625);
+
+                const link = document.createElement('a');
+                link.download = '7_Sinif_Fen_Simulasyon_QR_Kart.png';
+                link.href = card.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            if (sourceCanvas) {
+                ctx.drawImage(sourceCanvas, 135, 200, 330, 330);
+                drawFooterAndSave();
+            } else if (sourceImg && sourceImg.src) {
+                const tempImg = new Image();
+                tempImg.onload = () => {
+                    ctx.drawImage(tempImg, 135, 200, 330, 330);
+                    drawFooterAndSave();
+                };
+                tempImg.src = sourceImg.src;
+            }
+        }
+
+        // Başlangıç Ayarları
+        document.addEventListener('DOMContentLoaded', () => {
+            setDigestiveStep(0);
+            renderQuiz();
+        });
+    </script>
+</body>
+</html>
